@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Feet Fame – Pokémon Schwarz 2 Charm-Mod</title>
+<meta name="description" content="Feet Fame: Charms, Randomizer und Tools für Pokémon Schwarz/Weiß 2 (melonDS).">
+<style>
+:root{
+  --bg:#0e1116; --panel:#171c24; --line:#262d38; --text:#e8ecf2; --mute:#97a1b0;
+  --accent:#ffcb3d; --shiny:#ffcb3d; --iv:#4cc2ff; --leg:#c084fc; --static:#ff7a6b;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.65 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+a{color:var(--accent);text-decoration:none}
+a:hover{text-decoration:underline}
+.wrap{max-width:1000px;margin:0 auto;padding:0 24px}
+nav{position:sticky;top:0;z-index:5;background:rgba(14,17,22,.88);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+nav .wrap{display:flex;align-items:center;justify-content:space-between;height:56px}
+nav strong{letter-spacing:.02em}
+nav ul{display:flex;gap:20px;list-style:none;margin:0;padding:0;font-size:14px}
+nav ul a{color:var(--mute)} nav ul a:hover{color:var(--text);text-decoration:none}
+.hero{padding:96px 0 72px;text-align:center;background:radial-gradient(ellipse at 50% 0,#24304a 0,transparent 65%)}
+.hero h1{font-size:clamp(44px,9vw,84px);line-height:1.05;margin:0 0 16px;letter-spacing:-.03em}
+.hero h1 span{background:linear-gradient(90deg,var(--shiny),var(--static));-webkit-background-clip:text;background-clip:text;color:transparent}
+.hero p{max-width:620px;margin:0 auto 32px;color:var(--mute);font-size:19px}
+.btn{display:inline-block;padding:12px 22px;border-radius:10px;font-weight:600;margin:0 6px 10px}
+.btn.primary{background:var(--accent);color:#1a1400}
+.btn.ghost{border:1px solid var(--line);color:var(--text)}
+.btn:hover{text-decoration:none;filter:brightness(1.1)}
+section{padding:64px 0;border-top:1px solid var(--line)}
+h2{font-size:30px;margin:0 0 8px;letter-spacing:-.01em}
+.lead{color:var(--mute);margin:0 0 32px;max-width:640px}
+.grid{display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(220px,1fr))}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:22px}
+.card h3{margin:0 0 6px;font-size:18px}
+.card p{margin:0;color:var(--mute);font-size:15px}
+.dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:8px}
+.count{font-size:34px;font-weight:700;line-height:1}
+table{width:100%;border-collapse:collapse;background:var(--panel);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+th,td{padding:14px 18px;text-align:left;border-bottom:1px solid var(--line);font-size:15px}
+th{color:var(--mute);font-weight:500;font-size:13px;text-transform:uppercase;letter-spacing:.06em}
+tr:last-child td{border-bottom:0}
+ol.steps{padding-left:20px;color:var(--mute)} ol.steps li{margin-bottom:10px} ol.steps b{color:var(--text)}
+code{background:#0a0d12;border:1px solid var(--line);border-radius:6px;padding:2px 7px;font:13.5px ui-monospace,Menlo,Consolas,monospace;color:#ffe08a}
+pre{background:#0a0d12;border:1px solid var(--line);border-radius:12px;padding:16px 18px;overflow:auto;margin:16px 0}
+pre code{border:0;padding:0;background:none;color:var(--text)}
+.note{border-left:3px solid var(--accent);background:var(--panel);padding:14px 18px;border-radius:0 10px 10px 0;color:var(--mute);font-size:15px}
+footer{border-top:1px solid var(--line);padding:32px 0;color:var(--mute);font-size:14px;text-align:center}
+@media(max-width:640px){nav ul{display:none}}
+</style>
+</head>
+<body>
+
+<nav><div class="wrap">
+  <strong>Feet Fame</strong>
+  <ul>
+    <li><a href="#charms">Charms</a></li>
+    <li><a href="#randomizer">Randomizer</a></li>
+    <li><a href="#nutzen">Benutzen</a></li>
+    <li><a href="#technik">Technik</a></li>
+    <li><a href="https://github.com/DaDon1001/PokemonBW2">GitHub</a></li>
+  </ul>
+</div></nav>
+
+<header class="hero"><div class="wrap">
+  <h1><span>Feet Fame</span></h1>
+  <p>Ein Mod für Pokémon Schwarz 2: 17 Edelsteine werden zu Charms, wilde Pokémon tragen sie bei sich, und ein Randomizer mischt die Welt neu.</p>
+  <a class="btn primary" href="#charms">Die Charms ansehen</a>
+  <a class="btn ghost" href="https://github.com/DaDon1001/PokemonBW2">Code auf GitHub</a>
+</div></header>
+
+<section id="charms"><div class="wrap">
+  <h2>Die Charms</h2>
+  <p class="lead">Jeder Charm ist ein Edelstein (Item 548–564). Er wird einmal verbraucht und wirkt auf den nächsten wilden Encounter. Mehrere Charms lassen sich kombinieren.</p>
+  <div class="grid">
+    <div class="card"><div class="count" style="color:var(--shiny)">8</div><h3><span class="dot" style="background:var(--shiny)"></span>Shiny</h3><p>Der nächste wilde Pokémon ist shiny.</p></div>
+    <div class="card"><div class="count" style="color:var(--iv)">4</div><h3><span class="dot" style="background:var(--iv)"></span>100 % IV</h3><p>Perfekte Werte: 31 in jedem Status-Wert.</p></div>
+    <div class="card"><div class="count" style="color:var(--leg)">3</div><h3><span class="dot" style="background:var(--leg)"></span>Legendary</h3><p>Der Encounter wird zu einem legendären Pokémon.</p></div>
+    <div class="card"><div class="count" style="color:var(--static)">2</div><h3><span class="dot" style="background:var(--static)"></span>Static</h3><p>Ein Pokémon mit 600+ Basiswerten, wie ein Static-Encounter.</p></div>
+  </div>
+  <p style="margin-top:28px" class="note">Die Charms sind in der Spielwelt zu finden: Wilde Pokémon tragen mit einer Chance von 1 zu N (Standard 20) einen zufälligen Charm. Außerdem können sichtbare Bälle und versteckte Items zu Charms werden.</p>
+</div></section>
+
+<section id="randomizer"><div class="wrap">
+  <h2>Randomizer &amp; Optionen</h2>
+  <p class="lead">Alle Funktionen sind optionale Schalter des Patch-Skripts.</p>
+  <table>
+    <tr><th>Option</th><th>Wirkung</th></tr>
+    <tr><td><code>--random-wild</code></td><td>Jede vorkommende wilde Art wird einer anderen zugeordnet</td></tr>
+    <tr><td><code>--random-starters</code></td><td>Zufällige Starter</td></tr>
+    <tr><td><code>--allow-legendary</code></td><td>Legendäre dürfen im Randomizer vorkommen</td></tr>
+    <tr><td><code>--ground-charms P</code></td><td>Sichtbare Bälle werden mit P % zu Charms</td></tr>
+    <tr><td><code>--hidden-charms P</code></td><td>Versteckte Items werden mit P % zu Charms</td></tr>
+    <tr><td><code>--find-rate N</code></td><td>Wilde Pokémon tragen mit 1 zu N einen Charm</td></tr>
+    <tr><td><code>--quiet-dialog</code></td><td>Ersetzt gesprochenen Text durch einen Punkt</td></tr>
+    <tr><td><code>--seed N</code></td><td>Reproduzierbare Ergebnisse</td></tr>
+  </table>
+</div></section>
+
+<section id="nutzen"><div class="wrap">
+  <h2>So benutzt du den Mod</h2>
+  <p class="lead">Du brauchst deine eigene, legal erworbene ROM. Sie wird nie hochgeladen und bleibt lokal.</p>
+  <ol class="steps">
+    <li><b>Repository holen.</b> Klone das Projekt von GitHub.</li>
+    <li><b>ROM prüfen.</b> <code>python3 tools/inspect_nds.py meine_rom.nds</code> liest Header und Hashes. Unterstützt ist Pokémon Schwarz 2 (Gamecode IREO, v0).</li>
+    <li><b>Patchen.</b> <code>tools/patch_charms.py</code> schreibt eine neue ROM; deine Originaldatei bleibt unverändert.</li>
+    <li><b>Spielen.</b> Starte die gepatchte ROM in melonDS.</li>
+  </ol>
+<pre><code>git clone https://github.com/DaDon1001/PokemonBW2
+cd PokemonBW2
+python3 tools/inspect_nds.py meine_rom.nds</code></pre>
+  <p class="note">Der Mod wurde in melonDS getestet. Der Starter-Randomizer ist noch nicht im Spiel getestet.</p>
+</div></section>
+
+<section id="technik"><div class="wrap">
+  <h2>Technik</h2>
+  <p class="lead">Alles ist Reverse Engineering der ROM, ohne Fremdcode.</p>
+  <div class="grid">
+    <div class="card"><h3>Hooks im Code</h3><p>Overlay 36 erzeugt wilde Pokémon. Drei Einhängestellen setzen Art, Shiny-Würfelzahl und IVs.</p></div>
+    <div class="card"><h3>Zusatzfunktionen</h3><p>386 Bytes Hilfscode liegen in einer ungenutzten Funktion im entpackten ARM9.</p></div>
+    <div class="card"><h3>Daten statt Code</h3><p>Boden- und versteckte Items sowie Wild-Tabellen sind reine Datenänderungen in den NARC-Archiven.</p></div>
+    <div class="card"><h3>Emulator-Tests</h3><p>Die Hilfsfunktionen werden mit Unicorn getestet; Skripte dazu liegen in <code>tools/dev</code>.</p></div>
+  </div>
+  <p style="margin-top:28px">Mehr Details: <a href="https://github.com/DaDon1001/PokemonBW2/blob/claude/pokemon-bw2-melonds-convert-82dnqt/CHARMS.md">CHARMS.md</a> im Repository.</p>
+</div></section>
+
+<footer><div class="wrap">
+  Feet Fame ist ein Fan-Projekt und steht in keiner Verbindung zu Nintendo, Game Freak oder The Pokémon Company.<br>
+  <a href="https://github.com/DaDon1001/PokemonBW2">github.com/DaDon1001/PokemonBW2</a>
+</div></footer>
+
+</body>
+</html>
