@@ -1,0 +1,15 @@
+{
+  "name": "feet-fame-backend",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Backend für das Feet-Fame-Dashboard: OAuth, Statistiken und Posten auf mehreren Plattformen",
+  "engines": { "node": ">=22.9" },
+  "scripts": {
+    "start": "node --env-file-if-exists=.env server.js",
+    "test": "node --test test/*.test.js"
+  },
+  "dependencies": {
+    "busboy": "^1.6.0"
+  }
+}

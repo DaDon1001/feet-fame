@@ -102,6 +102,7 @@ textarea:focus,button:focus-visible,input:focus-visible{outline:2px solid var(--
     <a class="nav" href="#/channels" data-r="channels">🔗 Kanäle</a>
     <a class="nav" href="#/history" data-r="history">🕘 Verlauf</a>
     <div class="side-note" id="mode-note"></div>
+    <button class="btn" id="logout" hidden style="margin:8px 12px">Abmelden</button>
   </aside>
   <main>
     <div class="top"><h1 id="title"></h1><div id="tools"></div></div>
@@ -203,7 +204,10 @@ function demoStats(range, ids){
 /* ---------- Backend: Demo oder echt ---------- */
 const DEMO = !API_BASE;
 const Backend = DEMO ? {
-  async connected(){ return load("ff_connected", []); },
+  async channels(){
+    const c = load("ff_connected", []);
+    return {connected: c, configured: PLATFORMS.map(p => p.id), handles: Object.fromEntries(c.map(id => [id, "@feetfame"])), missing: {}, unavailable: []};
+  },
   async connect(id){ const c = new Set(load("ff_connected", [])); c.add(id); save("ff_connected", [...c]); return {handle: "@feetfame"}; },
   async disconnect(id){ save("ff_connected", load("ff_connected", []).filter(x => x !== id)); },
   async stats(range, ids){ await sleep(120); return demoStats(range, ids); },
@@ -215,10 +219,16 @@ const Backend = DEMO ? {
 } : {
   async j(path, opt){
     const r = await fetch(API_BASE + path, {credentials: "include", ...opt});
-    if (!r.ok) throw new Error("Backend: " + r.status);
+    if (!r.ok){
+      let msg = "Backend: " + r.status;
+      try { msg = (await r.json()).error || msg; } catch {}
+      throw Object.assign(new Error(msg), {status: r.status});
+    }
     return r.json();
   },
-  async connected(){ return (await this.j("/channels")).connected; },
+  async login(password){ return this.j("/login", {method: "POST", body: JSON.stringify({password})}); },
+  async logout(){ return this.j("/logout", {method: "POST"}); },
+  async channels(){ return this.j("/channels"); },
   async connect(id){ location.href = `${API_BASE}/auth/${id}?return=${encodeURIComponent(location.href)}`; return new Promise(() => {}); },
   async disconnect(id){ await this.j(`/channels/${id}`, {method: "DELETE"}); },
   async stats(range, ids){ return this.j(`/stats?range=${range}&platforms=${ids.join(",")}`); },
@@ -232,8 +242,32 @@ const Backend = DEMO ? {
 };
 
 /* ---------- Zustand ---------- */
-const state = {range: [1, 7, 28].includes(load("ff_range", 7)) ? load("ff_range", 7) : 7, connected: [], file: null, caption: "", selected: null};
+const state = {info: {configured: [], handles: {}, missing: {}, unavailable: []}, range: [1, 7, 28].includes(load("ff_range", 7)) ? load("ff_range", 7) : 7, connected: [], file: null, caption: "", selected: null};
 const history = () => load("ff_history", []);
+
+async function refreshChannels(){
+  state.info = await Backend.channels();
+  state.connected = state.info.connected;
+  if (state.selected) state.selected = state.selected.filter(id => state.connected.includes(id));
+}
+
+function showLogin(){
+  $("#tools").innerHTML = "";
+  $("#title").textContent = "Anmelden";
+  $("#view").onclick = null;
+  $("#view").innerHTML = `<form class="card" id="login" style="max-width:380px">
+    <p class="sub" style="margin-top:0">Dieses Dashboard ist geschützt. Gib dein Passwort ein.</p>
+    <label for="pw" style="display:block;font-weight:600;margin-bottom:6px">Passwort</label>
+    <input id="pw" type="password" autocomplete="current-password" required style="width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:10px">
+    <p id="login-err" class="err" role="alert" style="min-height:1.4em;margin:8px 0"></p>
+    <button class="btn primary" type="submit">Anmelden</button></form>`;
+  $("#pw").focus();
+  $("#login").onsubmit = async e => {
+    e.preventDefault();
+    try { await Backend.login($("#pw").value); route(); }
+    catch (err) { $("#login-err").textContent = err.message; }
+  };
+}
 
 /* ---------- Router ---------- */
 const ROUTES = {
@@ -251,11 +285,16 @@ async function route(){
   if (r.tools) r.tools();
   $("#banner").innerHTML = DEMO ? `<div class="banner"><b>Demo-Modus:</b> Alle Zahlen sind Beispieldaten und es wird nichts wirklich gepostet. Für echte Kanäle muss ein Backend angeschlossen werden (siehe README).</div>` : "";
   $("#mode-note").textContent = DEMO ? "Demo-Modus · Beispieldaten" : "Mit Backend verbunden";
-  try { state.connected = await Backend.connected(); }
-  catch (e) { $("#view").innerHTML = `<div class="card"><b>Backend nicht erreichbar.</b><p class="sub">${esc(e.message)}</p></div>`; return; }
+  $("#logout").hidden = DEMO;
+  try { await refreshChannels(); }
+  catch (e) {
+    if (e.status === 401) return showLogin();
+    $("#view").innerHTML = `<div class="card"><b>Backend nicht erreichbar.</b><p class="sub">${esc(e.message)}</p></div>`; return;
+  }
   await r.render();
 }
 addEventListener("hashchange", route);
+$("#logout").onclick = async () => { await Backend.logout(); route(); };
 
 /* ---------- Übersicht ---------- */
 function toolsRange(){
@@ -310,7 +349,22 @@ async function viewOverview(){
   const tot = {cur: {views: 0, likes: 0, comments: 0, shares: 0, gain: 0}, prev: {views: 0, likes: 0, comments: 0, shares: 0, gain: 0}, followers: 0};
   ids.forEach(id => { const r = s.rows[id]; for (const k in tot.cur){ tot.cur[k] += r.cur[k]; tot.prev[k] += r.prev[k]; } tot.followers += r.followers; });
   const eng = t => t.views ? (t.likes + t.comments + t.shares) / t.views * 100 : 0;
-  const label = {1: "letzte 24 Stunden", 7: "letzte 7 Tage", 28: "letzte 28 Tage"}[state.range];
+  const label = {1: DEMO ? "letzte 24 Stunden" : "gestern", 7: "letzte 7 Tage", 28: "letzte 28 Tage"}[state.range];
+  const chartLabel = !DEMO && state.range === 1 ? "letzte 7 Tage" : label;
+  const miss = id => state.info.missing[id] || [];
+  const na = id => s.rows[id].unavailable;
+  const cell = (id, metric, text) => na(id) || miss(id).includes(metric) ? "–" : text;
+  const notes = [];
+  if (!DEMO){
+    ids.forEach(id => {
+      const r = s.rows[id];
+      if (r.unavailable) notes.push(`${P[id].name} stellt für diesen Kanal keine Statistik bereit.`);
+      else {
+        if (r.missing.length) notes.push(`${P[id].name} liefert keine Werte für ${r.missing.map(m => ({likes: "Likes", comments: "Kommentare", shares: "Shares"}[m] || m)).join(", ")}.`);
+        if (r.days < s.windowDays) notes.push(`${P[id].name}: Es liegen erst ${r.days} von ${s.windowDays} Tagen Daten vor, der Vergleich ist unvollständig.`);
+      }
+    });
+  }
   const kpi = (name, val, sub) => `<div class="card kpi"><small>${name}</small><div class="v">${val}</div><div class="s">${sub}</div></div>`;
   view.innerHTML = `
     <div class="kpis">
@@ -322,14 +376,15 @@ async function viewOverview(){
       ${kpi("Interaktionsrate", pct(eng(tot.cur)), delta(eng(tot.cur), eng(tot.prev)))}
     </div>
     <div class="card" style="margin-bottom:18px">
-      <h2>Aufrufe, ${label}</h2><p class="sub">Nach Kanal gestapelt. Die Pfeile vergleichen mit dem Zeitraum davor.</p>
+      <h2>Aufrufe, ${chartLabel}</h2><p class="sub">Nach Kanal gestapelt. Die Pfeile vergleichen mit dem Zeitraum davor.</p>
       <div class="chart-wrap" id="cw"><div class="chart-scroll">${chartSvg(s.series, ids)}</div><div class="tip" id="tip"></div></div>
       <div class="legend">${ids.map(id => `<span><span class="dot" style="background:${P[id].color}"></span>${P[id].name}</span>`).join("")}</div>
     </div>
     <div class="card tbl"><h2>Nach Kanal</h2><p class="sub">${label}</p>
       <table><thead><tr><th>Kanal</th><th>Aufrufe</th><th>Abos / Follower</th><th>Zuwachs</th><th>Likes</th><th>Interaktion</th></tr></thead><tbody>
-      ${ids.map(id => { const r = s.rows[id]; return `<tr><td><span class="dot" style="background:${P[id].color}"></span>${P[id].name}</td><td>${fmt(r.cur.views)} ${delta(r.cur.views, r.prev.views)}</td><td>${fmt(r.followers)}</td><td>${sign(r.cur.gain)}</td><td>${fmt(r.cur.likes)}</td><td>${pct(eng(r.cur))}</td></tr>`; }).join("")}
-      </tbody></table></div>`;
+      ${ids.map(id => { const r = s.rows[id]; const noEng = miss(id).some(m => ["likes", "comments", "shares"].includes(m));
+        return `<tr><td><span class="dot" style="background:${P[id].color}"></span>${P[id].name}</td><td>${na(id) ? "–" : fmt(r.cur.views) + " " + delta(r.cur.views, r.prev.views)}</td><td>${na(id) ? "–" : fmt(r.followers)}</td><td>${na(id) ? "–" : sign(r.cur.gain)}</td><td>${cell(id, "likes", fmt(r.cur.likes))}</td><td>${na(id) || noEng ? "–" : pct(eng(r.cur))}</td></tr>`; }).join("")}
+      </tbody></table>${notes.length ? `<ul class="sub" style="margin:14px 0 0;padding-left:18px">${notes.map(n => `<li>${esc(n)}</li>`).join("")}</ul>` : ""}</div>`;
   const cw = $("#cw"), tip = $("#tip");
   cw.onmousemove = e => {
     const bar = e.target.closest(".bar");
@@ -348,16 +403,18 @@ async function viewChannels(){
   $("#view").innerHTML = `<p class="sub" style="margin-top:0">Verbinde deine Konten. Verbundene Kanäle erscheinen in der Übersicht und beim Veröffentlichen.</p>
     <div class="chan-grid">${PLATFORMS.map(p => { const on = state.connected.includes(p.id); return `
       <div class="card chan"><div class="row"><span class="dot" style="background:${p.color};width:14px;height:14px"></span>${p.name}</div>
-        <div><span class="badge ${on ? "on" : "off"}">${on ? "Verbunden" : "Nicht verbunden"}</span></div>
-        <button class="btn ${on ? "" : "primary"}" data-id="${p.id}" data-on="${on}">${on ? "Trennen" : (DEMO ? "Verbinden (Demo)" : "Verbinden")}</button>
+        <div><span class="badge ${on ? "on" : "off"}">${on ? "Verbunden" : "Nicht verbunden"}</span> ${on && state.info.handles[p.id] ? `<span class="sub" style="margin:0 0 0 6px">${esc(state.info.handles[p.id])}</span>` : ""}</div>
+        ${!on && !state.info.configured.includes(p.id) ? `<p class="sub" style="margin:0">Im Backend nicht eingerichtet (Zugangsdaten fehlen).</p>` : ""}
+        <button class="btn ${on ? "" : "primary"}" data-id="${p.id}" data-on="${on}" ${!on && !state.info.configured.includes(p.id) ? "disabled" : ""}>${on ? "Trennen" : (DEMO ? "Verbinden (Demo)" : "Verbinden")}</button>
       </div>`; }).join("")}</div>`;
   $("#view").onclick = async e => {
     const b = e.target.closest("button[data-id]"); if (!b) return;
     b.disabled = true;
-    if (b.dataset.on === "true"){ await Backend.disconnect(b.dataset.id); toast(P[b.dataset.id].name + " getrennt"); }
-    else { await Backend.connect(b.dataset.id); toast(P[b.dataset.id].name + (DEMO ? " (Demo) verbunden" : " verbunden")); }
-    state.connected = await Backend.connected();
-    if (state.selected) state.selected = state.selected.filter(id => state.connected.includes(id));
+    try {
+      if (b.dataset.on === "true"){ await Backend.disconnect(b.dataset.id); toast(P[b.dataset.id].name + " getrennt"); }
+      else { await Backend.connect(b.dataset.id); toast(P[b.dataset.id].name + (DEMO ? " (Demo) verbunden" : " verbunden")); }
+      await refreshChannels();
+    } catch (err) { toast(err.message); }
     viewChannels();
   };
 }
@@ -442,7 +499,7 @@ async function viewPublish(){
       const row = $(`#status [data-p="${r.platform}"] .st`);
       if (!row) return;
       row.className = "st " + (r.ok ? "ok" : "err");
-      row.innerHTML = r.ok ? (r.demo ? "✓ Demo-Erfolg" : (r.url ? `✓ <a href="${esc(r.url)}" target="_blank" rel="noopener">veröffentlicht</a>` : "✓ veröffentlicht")) : "✗ " + esc(r.error || "Fehler");
+      row.innerHTML = r.ok ? (r.demo ? "✓ Demo-Erfolg" : (r.url ? `✓ <a href="${esc(r.url)}" target="_blank" rel="noopener">veröffentlicht</a>` : "✓ veröffentlicht") + (r.note ? ` <span class="wait">(${esc(r.note)})</span>` : "")) : "✗ " + esc(r.error || "Fehler");
     });
     save("ff_history", [{ts: Date.now(), caption: captionText, file: file ? file.name : "", type: file ? file.type : "", demo: DEMO, results}, ...history()].slice(0, 50));
     if (results.every(r => r.ok)){ state.file = null; state.caption = ""; cap.value = ""; showPreview(); }
@@ -462,6 +519,14 @@ async function viewHistory(){
     : `<div class="card empty"><h2>Noch nichts veröffentlicht</h2><p class="sub">Deine Beiträge erscheinen hier.</p></div>`;
 }
 
+{
+  const q = new URLSearchParams(location.search);
+  if (q.has("connect_error") || q.has("connected")){
+    const name = P[q.get("connected")]?.name;
+    toast(q.get("connect_error") || `${name} verbunden`);
+    window.history.replaceState(null, "", location.pathname + location.hash);
+  }
+}
 route();
 </script>
 </body>
